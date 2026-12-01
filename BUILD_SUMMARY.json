@@ -1,0 +1,7 @@
+{
+  "status": "ready",
+  "tests_passed": 16,
+  "tests_total": 16,
+  "worker_dir": "worker",
+  "summary_fr": "MCP-Shield est prêt à déployer à 0 € : CLI d'audit (4 GHSA du 27 nov. + parité IDE VS Code/Cursor/Windsurf CVE-2026-120779), proxy pare-feu runtime stdio/HTTP (prison anti-symlink, filtre secrets, idempotence d'écriture) et GitHub Action CI SARIF vérifiés par 16/16 tests sandbox réussis. Le Worker Cloudflare (diagnostic 5 secondes sans inscription, CSP strict /app.js + /styles.css, télémétrie KV ALPHA_TELEMETRY sans PII, SEO/AEO + OG 1200x630 et liens Stripe alignés 0 $/29 $/199 $) ainsi que LAUNCH_PACK.md attendent votre OUI pour la mise en ligne."
+}

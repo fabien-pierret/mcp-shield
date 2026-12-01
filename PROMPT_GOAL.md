@@ -1,0 +1,5 @@
+# Prompt A→Z (Copier-coller dans Antigravity avec `/goal` ou `/teamwork`)
+
+```text
+Crée le projet MCP-Shield sur mon Bureau (/Users/fabien/Desktop/Projet_K_MCPShield_RuntimeFirewall), vérifie les sources primaires https://github.com/modelcontextprotocol/registry/security/advisories/GHSA-6whf-f7gm-x9cg, https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-48j5-hj63-c82c, https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-5pwg-5xfw-x322 et https://github.com/briiirussell/cybersecurity-skills/issues/265, puis construis le MVP complet : (1) un CLI d'audit instantané qui détecte les serveurs/registres MCP vulnérables, les fichiers d'identifiants exposés et la parité de patch des clients IDE (VS Code, Cursor, Windsurf), (2) un proxy pare-feu runtime stdio/HTTP qui applique une prison de répertoires anti-symlink, un filtre strict de fuite de secrets/env et des clés d'idempotence anti-doublons d'écriture, (3) une GitHub Action CI bloquante, (4) une suite complète de tests de sécurité reproduisant les failles en sandbox, (5) la page SaaS + paiement Stripe (99 $/499 $) et un plan de lancement 48h.
+```

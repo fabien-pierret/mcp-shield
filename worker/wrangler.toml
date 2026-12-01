@@ -1,0 +1,28 @@
+name = "mcp-shield-firewall"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1.0
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+
+[[kv_namespaces]]
+binding = "ALPHA_TELEMETRY"
+id = "bfbd779bcd884c1387581803f7241801"
+
+[vars]
+CANONICAL_ORIGIN = "https://mcpshield.wallstreetdebug.com"
+GITHUB_REPO_URL = "https://github.com/SiliconDeskHQ/mcp-shield"
+HUB_URL = "https://wallstreetdebug.com"
+X_HANDLE = "@SiliconDeskHQ"
+X_PROFILE_URL = "https://x.com/SiliconDeskHQ"
+STRIPE_PRO_URL = "https://buy.stripe.com/00w00j4Mu3hn2Gk5pk5c401"
+STRIPE_TEAM_URL = "https://buy.stripe.com/6oUbJ192K4lrft67xs5c402"

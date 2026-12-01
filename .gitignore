@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+.venv/
+venv/
+
+# Secrets & Legacy MCP Publisher Tokens (GHSA-wqm4-g6j3-7272)
+.env
+.env.*
+.mcpregistry_github_token
+.mcpregistry_registry_token
+.mcp_publisher_token
+*.sarif
+
+# Wrangler / Node
+node_modules/
+.wrangler/
+.dev.vars
+
+# macOS
+.DS_Store

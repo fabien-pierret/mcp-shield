@@ -1,0 +1,7 @@
+{
+  "name": "mcp-shield-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker for MCP-Shield SaaS diagnostic workbench, SEO/AEO pack, and zero-PII KV telemetry."
+}

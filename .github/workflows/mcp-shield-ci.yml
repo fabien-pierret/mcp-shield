@@ -1,0 +1,48 @@
+name: MCP-Shield Security CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  pytest-and-mcp-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install pytest
+        run: python3 -m pip install --upgrade pytest
+
+      - name: Run sandbox exploit reproduction & core security tests
+        run: pytest -v
+
+      - name: Run MCP-Shield Blocking Supply-Chain Audit
+        uses: ./
+        with:
+          path: "."
+          fail-on: "high"
+          sarif-output: "mcp-shield.sarif"
+          check-ides: "false"
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: mcp-shield.sarif

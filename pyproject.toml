@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-shield"
+version = "0.1.0"
+description = "Runtime security firewall proxy (stdio/HTTP) and supply-chain auditor for Model Context Protocol (MCP) servers, registries, and IDE clients."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "SiliconDeskHQ" }
+]
+keywords = [
+  "mcp",
+  "model-context-protocol",
+  "ai-security",
+  "devsecops",
+  "appsec",
+  "runtime-firewall",
+  "supply-chain-security",
+  "llm-security",
+  "cursor",
+  "vscode"
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security"
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+mcp-shield = "mcp_shield.cli:main"
+
+[project.urls]
+Homepage = "https://mcpshield.wallstreetdebug.com"
+Repository = "https://github.com/SiliconDeskHQ/mcp-shield"
+
+[tool.setuptools.packages.find]
+include = ["mcp_shield*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v"

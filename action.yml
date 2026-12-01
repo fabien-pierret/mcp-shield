@@ -1,0 +1,104 @@
+name: "MCP-Shield Supply-Chain & Runtime Gate"
+description: "Blocking CI security gate for MCP servers, registries (GHSA-6whf/wqm4/48j5/5pwg), exposed tokens, legacy SSE, and IDE patch parity."
+author: "SiliconDeskHQ"
+
+branding:
+  icon: "shield"
+  color: "purple"
+
+inputs:
+  path:
+    description: "Workspace directory or MCP config file to audit"
+    required: false
+    default: "."
+  fail-on:
+    description: "Minimum severity threshold that fails CI (critical | high | medium | low | none)"
+    required: false
+    default: "high"
+  sarif-output:
+    description: "Optional file path to write SARIF 2.1.0 results for GitHub Code Scanning"
+    required: false
+    default: "mcp-shield.sarif"
+  check-ides:
+    description: "Inspect local IDE versions on runner (typically false in Linux CI unless self-hosted)"
+    required: false
+    default: "false"
+  ide-inventory:
+    description: "Optional JSON file containing fleet IDE versions (VS Code, Cursor, Windsurf, VSCodium)"
+    required: false
+    default: ""
+
+outputs:
+  risk-score:
+    description: "Computed MCP risk score (0-100)"
+    value: ${{ steps.audit.outputs.risk_score }}
+  grade:
+    description: "Computed MCP security grade (A+ to F)"
+    value: ${{ steps.audit.outputs.grade }}
+  findings-count:
+    description: "Total number of security findings"
+    value: ${{ steps.audit.outputs.findings_count }}
+  sarif-file:
+    description: "Path to generated SARIF 2.1.0 report"
+    value: ${{ inputs.sarif-output }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Run MCP-Shield Audit Gate
+      id: audit
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_SARIF: ${{ inputs.sarif-output }}
+        INPUT_CHECK_IDES: ${{ inputs.check-ides }}
+        INPUT_IDE_INVENTORY: ${{ inputs.ide-inventory }}
+      run: |
+        set -euo pipefail
+        IDE_FLAG="--no-check-ides"
+        if [ "${INPUT_CHECK_IDES}" = "true" ]; then
+          IDE_FLAG="--check-ides"
+        fi
+
+        INV_ARGS=()
+        if [ -n "${INPUT_IDE_INVENTORY}" ]; then
+          INV_ARGS=(--ide-inventory "${INPUT_IDE_INVENTORY}")
+        fi
+
+        # 1. Generate SARIF 2.1.0 report (non-failing pass to guarantee artifact creation)
+        python3 -m mcp_shield audit "${INPUT_PATH}" \
+          --format sarif \
+          --fail-on none \
+          ${IDE_FLAG} \
+          "${INV_ARGS[@]}" \
+          --output "${INPUT_SARIF}"
+
+        # 2. Generate JSON metrics for Action outputs
+        JSON_OUT=$(python3 -m mcp_shield audit "${INPUT_PATH}" \
+          --format json \
+          --fail-on "${INPUT_FAIL_ON}" \
+          ${IDE_FLAG} \
+          "${INV_ARGS[@]}" || true)
+
+        python3 - <<'PY' "${JSON_OUT}" "${GITHUB_OUTPUT}"
+        import json, sys
+        data = json.loads(sys.argv[1])
+        with open(sys.argv[2], "a", encoding="utf-8") as out:
+            out.write(f"risk_score={data['risk_score']}\n")
+            out.write(f"grade={data['grade']}\n")
+            out.write(f"findings_count={len(data['findings'])}\n")
+        PY
+
+        # 3. Print human-readable summary and enforce blocking exit code
+        python3 -m mcp_shield audit "${INPUT_PATH}" \
+          --format text \
+          --fail-on "${INPUT_FAIL_ON}" \
+          ${IDE_FLAG} \
+          "${INV_ARGS[@]}"

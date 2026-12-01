@@ -1,0 +1,35 @@
+{
+  "slug": "mcp-shield-runtime-supply-chain-firewall",
+  "source_urls": [
+    "https://github.com/modelcontextprotocol/registry/security/advisories/GHSA-6whf-f7gm-x9cg",
+    "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-48j5-hj63-c82c",
+    "https://github.com/modelcontextprotocol/servers/security/advisories/GHSA-5pwg-5xfw-x322",
+    "https://github.com/briiirussell/cybersecurity-skills/issues/265"
+  ],
+  "empirical_proof": {
+    "verified_at": "2026-12-01T12:33:48+00:00",
+    "verdict": "VERIFIED",
+    "checks_run": [
+      "github_mcp_ecosystem"
+    ],
+    "metrics": [
+      {
+        "label": "Dépôts publics MCP sur GitHub",
+        "value": "208 719",
+        "source": "GitHub Search API (live)"
+      },
+      {
+        "label": "Advisories officiels MCP (registry + servers)",
+        "value": "14 + 20 GHSA publiés",
+        "source": "GitHub Security Advisories API"
+      },
+      {
+        "label": "Bourses fédérales US cybersécurité ouvertes",
+        "value": "308 appels actifs",
+        "source": "Grants.gov API v1"
+      }
+    ],
+    "colab": null,
+    "summary_fr": "Dépôts publics MCP sur GitHub: 208 719 · Advisories officiels MCP (registry + servers): 14 + 20 GHSA publiés · Bourses fédérales US cybersécurité ouvertes: 308 appels actifs"
+  }
+}
