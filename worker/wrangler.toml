@@ -2,6 +2,9 @@ name = "mcp-shield-firewall"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+routes = [
+  { pattern = "mcpshield.wallstreetdebug.com", custom_domain = true }
+]
 
 [observability]
 enabled = true
@@ -20,7 +23,7 @@ id = "bfbd779bcd884c1387581803f7241801"
 
 [vars]
 CANONICAL_ORIGIN = "https://mcpshield.wallstreetdebug.com"
-GITHUB_REPO_URL = "https://github.com/SiliconDeskHQ/mcp-shield"
+GITHUB_REPO_URL = "https://github.com/fabien-pierret/mcp-shield"
 HUB_URL = "https://wallstreetdebug.com"
 X_HANDLE = "@SiliconDeskHQ"
 X_PROFILE_URL = "https://x.com/SiliconDeskHQ"
