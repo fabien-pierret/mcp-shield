@@ -75,6 +75,12 @@ function dateOffsetUtc(daysAgo) {
   return d.toISOString().slice(0, 10);
 }
 
+function isBotRequest(request) {
+  const ua = (request.headers.get("user-agent") || "").toLowerCase();
+  if (!ua) return true;
+  return /(cleantrace-verifier|uptimerobot|pingdom|healthcheck|bot|crawler|spider|curl|wget|python-urllib|python-requests|httpx|aiohttp|headlesschrome|playwright|puppeteer|lighthouse|ahrefs|semrush|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|perplexitybot|oai-searchbot|anthropic-ai|ccbot|facebookexternalhit|twitterbot|linkedinbot|slackbot|discordbot|telegrambot|whatsapp|bingpreview|googleother|google-inspectiontool|yandex|baiduspider|slurp|duckduckbot|applebot|amazonbot)/.test(ua);
+}
+
 async function recordMetric(env, eventType, extra = {}) {
   if (!env || !env.ALPHA_TELEMETRY) return;
   const key = `${KV_PREFIX}${todayUtc()}`;
@@ -87,6 +93,8 @@ async function recordMetric(env, eventType, extra = {}) {
           llms_txt_fetches: 0,
           analyze_runs: 0,
           stripe_clicks: 0,
+          bot_stripe_clicks: 0,
+          leads_captured: 0,
           stripe_clicks_by_plan: { pro: 0, team: 0 },
           referrers: {},
         };
@@ -94,6 +102,10 @@ async function recordMetric(env, eventType, extra = {}) {
     if (eventType === "page_view") bucket.page_views += 1;
     if (eventType === "llms_txt") bucket.llms_txt_fetches += 1;
     if (eventType === "analyze") bucket.analyze_runs += 1;
+    if (eventType === "lead") bucket.leads_captured = (bucket.leads_captured || 0) + 1;
+    if (eventType === "bot_stripe_click") {
+      bucket.bot_stripe_clicks = (bucket.bot_stripe_clicks || 0) + 1;
+    }
     if (eventType === "stripe_click") {
       bucket.stripe_clicks += 1;
       const plan = extra.plan === "team" ? "team" : "pro";
@@ -119,6 +131,8 @@ async function readMetrics(env, days) {
     llms_txt_fetches: 0,
     analyze_runs: 0,
     stripe_clicks: 0,
+    bot_stripe_clicks: 0,
+    leads_captured: 0,
     stripe_clicks_by_plan: { pro: 0, team: 0 },
     referrers: {},
   };
@@ -141,6 +155,8 @@ async function readMetrics(env, days) {
       llms_txt_fetches: (bucket && bucket.llms_txt_fetches) || 0,
       analyze_runs: (bucket && bucket.analyze_runs) || 0,
       stripe_clicks: (bucket && bucket.stripe_clicks) || 0,
+      bot_stripe_clicks: (bucket && bucket.bot_stripe_clicks) || 0,
+      leads_captured: (bucket && bucket.leads_captured) || 0,
       stripe_clicks_by_plan: (bucket && bucket.stripe_clicks_by_plan) || { pro: 0, team: 0 },
       referrers: (bucket && bucket.referrers) || {},
     };
@@ -149,6 +165,8 @@ async function readMetrics(env, days) {
     totals.llms_txt_fetches += entry.llms_txt_fetches;
     totals.analyze_runs += entry.analyze_runs;
     totals.stripe_clicks += entry.stripe_clicks;
+    totals.bot_stripe_clicks += entry.bot_stripe_clicks;
+    totals.leads_captured += entry.leads_captured;
     totals.stripe_clicks_by_plan.pro += entry.stripe_clicks_by_plan.pro || 0;
     totals.stripe_clicks_by_plan.team += entry.stripe_clicks_by_plan.team || 0;
     for (const [ref, count] of Object.entries(entry.referrers)) {
@@ -164,6 +182,8 @@ async function readMetrics(env, days) {
     llms_txt_fetches: totals.llms_txt_fetches,
     analyze_runs: totals.analyze_runs,
     stripe_clicks: totals.stripe_clicks,
+    bot_stripe_clicks: totals.bot_stripe_clicks,
+    leads_captured: totals.leads_captured,
     stripe_clicks_by_plan: totals.stripe_clicks_by_plan,
     referrers: totals.referrers,
     totals,
@@ -437,7 +457,8 @@ function renderHtml(cfg) {
               <li>Cancel anytime via Stripe billing portal</li>
             </ul>
           </div>
-          <a class="btn btn-primary" href="/go/buy?plan=pro">Start Club Pro ($29/mo)</a>
+          <a class="btn btn-primary" href="/go/buy?plan=pro" rel="nofollow noopener noreferrer">Start Club Pro ($29/mo)</a>
+          <div class="privacy-note">Billed via WallStreetDebug Stripe Checkout (Fabien Pierret) &middot; 1-click cancel.</div>
         </div>
 
         <div class="card">
@@ -451,7 +472,8 @@ function renderHtml(cfg) {
               <li>Custom runtime policy bundles &amp; priority support</li>
             </ul>
           </div>
-          <a class="btn" href="/go/buy?plan=team">Start Team Desk ($199/mo)</a>
+          <a class="btn" href="/go/buy?plan=team" rel="nofollow noopener noreferrer">Start Team Desk ($199/mo)</a>
+          <div class="privacy-note">Billed via WallStreetDebug Stripe Checkout (Fabien Pierret) &middot; 5 seats.</div>
         </div>
       </div>
     </section>
@@ -506,7 +528,7 @@ function renderLlmsTxt(cfg) {
 }
 
 function renderRobotsTxt(cfg) {
-  return `User-agent: *\nAllow: /\n\nSitemap: ${cfg.origin}/sitemap.xml\n`;
+  return `User-agent: *\nAllow: /\nDisallow: /go/\n\nSitemap: ${cfg.origin}/sitemap.xml\n`;
 }
 
 function renderSitemapXml(cfg) {
@@ -678,7 +700,7 @@ export default {
         }
 
         const result = analyzeMcpInput(body || {});
-        if (ctx && typeof ctx.waitUntil === "function") {
+        if (request.headers.get("X-MCPShield-Auto") !== "1" && !isBotRequest(request) && ctx && typeof ctx.waitUntil === "function") {
           ctx.waitUntil(recordMetric(env, "analyze", { referrer: classifyReferrer(request) }));
         }
         console.log(
@@ -697,6 +719,69 @@ export default {
         });
       }
 
+      if (path === "/api/lead") {
+        if (method !== "POST") {
+          return new Response(JSON.stringify({ ok: false, error: "POST required" }), {
+            status: 405,
+            headers: buildSecurityHeaders(url, { "Content-Type": "application/json; charset=utf-8" }),
+          });
+        }
+        let body;
+        try {
+          body = JSON.parse(await request.text());
+        } catch {
+          return new Response(JSON.stringify({ ok: false, error: "Invalid JSON body" }), {
+            status: 400,
+            headers: buildSecurityHeaders(url, { "Content-Type": "application/json; charset=utf-8" }),
+          });
+        }
+        const email = String((body && body.email) || "").trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 160) {
+          return new Response(JSON.stringify({ ok: false, error: "Valid work email required." }), {
+            status: 400,
+            headers: buildSecurityHeaders(url, { "Content-Type": "application/json; charset=utf-8" }),
+          });
+        }
+        if (env && env.ALPHA_TELEMETRY) {
+          const leadKey = `mcpshield:leads:${todayUtc()}`;
+          const existing = await env.ALPHA_TELEMETRY.get(leadKey);
+          const list = existing ? JSON.parse(existing) : [];
+          if (!list.some((x) => x.email === email)) {
+            list.push({
+              email,
+              risk_score: body.risk_score ?? null,
+              grade: body.grade ?? null,
+              findings_count: body.findings_count ?? null,
+              created_at: new Date().toISOString(),
+            });
+            await env.ALPHA_TELEMETRY.put(leadKey, JSON.stringify(list.slice(-200)), { expirationTtl: 60 * 60 * 24 * 90 });
+          }
+        }
+        if (ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(recordMetric(env, "lead", { referrer: classifyReferrer(request) }));
+        }
+        const pack = {
+          product: "MCP-Shield SARIF Remediation & Hardening Pack",
+          generated_at: new Date().toISOString(),
+          audit_snapshot: {
+            risk_score: body.risk_score ?? null,
+            grade: body.grade ?? null,
+            findings_count: body.findings_count ?? null,
+          },
+          ci_workflow_snippet: "uses: fabien-pierret/mcp-shield@main\nwith:\n  fail-on: high\n  format: sarif",
+          runtime_wrapper: "mcp-shield proxy --mode stdio --root ./workspace --secret-mode block -- <your-mcp-server>",
+          upgrade_pro_url: `${cfg.origin}/go/buy?plan=pro`,
+          upgrade_team_url: `${cfg.origin}/go/buy?plan=team`,
+        };
+        return new Response(JSON.stringify({ ok: true, pack }), {
+          status: 200,
+          headers: buildSecurityHeaders(url, {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          }),
+        });
+      }
+
       if (path === "/go/buy") {
         if (method !== "GET" && method !== "HEAD") {
           return new Response("Method Not Allowed", { status: 405, headers: buildSecurityHeaders(url) });
@@ -705,7 +790,8 @@ export default {
         const plan = planRaw === "team" ? "team" : "pro";
         const destination = plan === "team" ? cfg.stripeTeam : cfg.stripePro;
         if (method === "GET" && ctx && typeof ctx.waitUntil === "function") {
-          ctx.waitUntil(recordMetric(env, "stripe_click", { plan, referrer: classifyReferrer(request) }));
+          const ev = isBotRequest(request) ? "bot_stripe_click" : "stripe_click";
+          ctx.waitUntil(recordMetric(env, ev, { plan, referrer: classifyReferrer(request) }));
         }
         const headers = buildSecurityHeaders(url, {
           Location: destination,

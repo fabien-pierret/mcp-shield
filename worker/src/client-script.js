@@ -132,6 +132,94 @@ export const APP_JS = `(() => {
       const pre = el("pre", "code-box", "# 1-Line Runtime Firewall Wrapper\\n" + data.recommended_cli);
       container.appendChild(pre);
     }
+
+    // Post-audit conversion funnel (Free SARIF Remediation Kit + Direct Pro/Team CTA)
+    const funnel = el("div", "finding-card");
+    funnel.appendChild(el("div", "finding-title", "Download your SARIF Remediation Pack + Cursor/VS Code Patch Matrix (Free)"));
+    funnel.appendChild(el("div", "finding-detail", "Enter your work email to export the CI GitHub Action snippet + runtime proxy wrapper for these findings — zero spam."));
+
+    const formRow = document.createElement("form");
+    formRow.style.display = "flex";
+    formRow.style.gap = "8px";
+    formRow.style.flexWrap = "wrap";
+    formRow.style.marginTop = "10px";
+
+    const emailInput = document.createElement("input");
+    emailInput.type = "email";
+    emailInput.required = true;
+    emailInput.placeholder = "security@company.com";
+    emailInput.style.flex = "1";
+    emailInput.style.minWidth = "200px";
+    emailInput.style.padding = "8px 10px";
+    emailInput.style.borderRadius = "6px";
+    emailInput.style.border = "1px solid #334155";
+    emailInput.style.background = "#090b10";
+    emailInput.style.color = "#f8fafc";
+
+    const submitBtn = el("button", "btn btn-primary", "Unlock Free Pack");
+    submitBtn.type = "submit";
+    formRow.appendChild(emailInput);
+    formRow.appendChild(submitBtn);
+
+    const statusLine = el("div", "privacy-note", "");
+    formRow.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = (emailInput.value || "").trim();
+      if (!email) return;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Preparing...";
+      try {
+        const res = await fetch("/api/lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            risk_score: data.risk_score,
+            grade: data.grade,
+            findings_count: (data.findings || []).length
+          })
+        });
+        const out = await res.json();
+        if (res.ok && out.ok) {
+          statusLine.textContent = "Pack unlocked! Downloading mcp-shield-remediation-pack.json.";
+          const blob = new Blob([JSON.stringify(out.pack || {}, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "mcp-shield-remediation-pack.json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        } else {
+          statusLine.textContent = out.error || "Please enter a valid email.";
+        }
+      } catch {
+        statusLine.textContent = "Network error. Please retry.";
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Unlock Free Pack";
+      }
+    });
+
+    funnel.appendChild(formRow);
+    funnel.appendChild(statusLine);
+
+    const upsell = el("div", "privacy-note", "");
+    upsell.style.marginTop = "8px";
+    const proLink = el("a", "", "Start Club Pro ($29/mo)");
+    proLink.href = "/go/buy?plan=pro";
+    proLink.rel = "nofollow noopener noreferrer";
+    const teamLink = el("a", "", "Team Desk 5 Seats ($199/mo)");
+    teamLink.href = "/go/buy?plan=team";
+    teamLink.rel = "nofollow noopener noreferrer";
+    upsell.append("Need automated zero-day MCP GHSA feeds & signed IDE policy packs? ");
+    upsell.appendChild(proLink);
+    upsell.append(" · ");
+    upsell.appendChild(teamLink);
+    funnel.appendChild(upsell);
+
+    container.appendChild(funnel);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
@@ -154,27 +242,17 @@ export const APP_JS = `(() => {
       if (upstreamBaseInput) upstreamBaseInput.value = p.upstreamBase;
     }
 
-    document.querySelectorAll("[data-preset]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        loadPreset(btn.getAttribute("data-preset"));
-      });
-    });
-
-    // Pre-populate realistic Nov 2026 sample so visitors can test in 1 click (<5s)
-    if (!configInput.value.trim()) {
-      loadPreset("nov2026");
-    }
-
-    form.addEventListener("submit", async (evt) => {
-      evt.preventDefault();
+    async function executeAudit(isAuto) {
       if (runBtn) {
         runBtn.disabled = true;
         runBtn.textContent = "Auditing...";
       }
       try {
+        const headers = { "Content-Type": "application/json" };
+        if (isAuto) headers["X-MCPShield-Auto"] = "1";
         const res = await fetch("/api/analyze", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             configText: configInput.value,
             ideClient: ideClientInput ? ideClientInput.value : "",
@@ -198,6 +276,24 @@ export const APP_JS = `(() => {
           runBtn.textContent = "Run 5-Second Audit";
         }
       }
+    }
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        loadPreset(btn.getAttribute("data-preset"));
+        executeAudit(false);
+      });
+    });
+
+    // Pre-populate realistic Nov 2026 sample and show live findings immediately
+    if (!configInput.value.trim()) {
+      loadPreset("nov2026");
+    }
+    executeAudit(true);
+
+    form.addEventListener("submit", async (evt) => {
+      evt.preventDefault();
+      await executeAudit(false);
     });
   });
 })();

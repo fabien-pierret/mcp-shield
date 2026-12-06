@@ -753,18 +753,22 @@ assert.ok(html.includes('name="twitter:card" content="summary_large_image"'), "T
 assert.ok(html.includes('name="twitter:site" content="@SiliconDeskHQ"'), "Twitter site missing");
 
 // 3. Stripe redirects (/go/buy?plan=pro and team)
-const proBuy = await call(origin + "/go/buy?plan=pro");
+const proBuy = await call(origin + "/go/buy?plan=pro", { headers: { "user-agent": "Mozilla/5.0" } });
 assert.equal(proBuy.status, 302);
 assert.equal(proBuy.headers.get("location"), "https://buy.stripe.com/00w00j4Mu3hn2Gk5pk5c401");
 
-const teamBuy = await call(origin + "/go/buy?plan=team");
+const teamBuy = await call(origin + "/go/buy?plan=team", { headers: { "user-agent": "Mozilla/5.0" } });
 assert.equal(teamBuy.status, 302);
 assert.equal(teamBuy.headers.get("location"), "https://buy.stripe.com/6oUbJ192K4lrft67xs5c402");
+
+// Bot clicks on /go/buy must NOT pollute human stripe_clicks
+const botBuy = await call(origin + "/go/buy?plan=pro", { headers: { "user-agent": "Googlebot/2.1" } });
+assert.equal(botBuy.status, 302);
 
 // 4. Interactive 5-second diagnostic POST /api/analyze
 const analyzeRes = await call(origin + "/api/analyze", {
   method: "POST",
-  headers: { "content-type": "application/json", "user-agent": "ClaudeBot/1.0" },
+  headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0" },
   body: JSON.stringify({
     ideClient: "Cursor",
     ideVersion: "0.49.2",
@@ -782,6 +786,18 @@ const analyzeRes = await call(origin + "/api/analyze", {
   }),
 });
 assert.equal(analyzeRes.status, 200);
+// Also record an AI bot fetch on /llms.txt so aeo_ai_bots referrer is verified
+await call(origin + "/llms.txt", { headers: { "user-agent": "ClaudeBot/1.0" } });
+
+// Lead capture endpoint POST /api/lead
+const leadRes = await call(origin + "/api/lead", {
+  method: "POST",
+  headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0" },
+  body: JSON.stringify({ email: "secops@acme.io", risk_score: 100, grade: "F", findings_count: 8 }),
+});
+assert.equal(leadRes.status, 200);
+const leadJson = await leadRes.json();
+assert.equal(leadJson.ok, true);
 const analyzeJson = await analyzeRes.json();
 assert.equal(analyzeJson.passed, false);
 assert.ok(analyzeJson.risk_score >= 80);
